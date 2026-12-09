@@ -3,11 +3,16 @@ title: Design System
 description: Brand guides for building on-brand sites, by people and by AI.
 ---
 
-This design system holds several brand guides. Pick a brand in the sidebar to see its tokens, components, assets and guidelines.
+This is the design guide for Gospel Ambition and its products. It has five layers, each with a lead: **principles**, **voice and communication**, **visual and brand style**, **code** (tokens and components) and **workflow**. The brands stay separate and share the principles and the process.
+
+- **The guide** in the sidebar holds the shared layers, the [decision log](handbook/decisions/) and the [sources](handbook/sources/) the guide was built from.
+- Each **brand** has its tokens, components, assets and guidelines.
+
+Everything carries a status. **Draft** means unchecked or inferred: treat it as a proposal. **Verified** means checked against the real design but not yet approved. **Approved** means the layer lead has signed it off.
 
 ## How it works
 
-1. **Plain files are the source of truth.** Each brand is one folder in `brands/`: `guidelines.md`, `tokens.json`, `components/`, `assets/`. Shared components live in `system/`.
+1. **Plain files are the source of truth.** Each brand is one folder in `brands/`: `guidelines.md`, `tokens.json`, `components/`, `assets/`. The shared layers and components live in `system/`, decisions in `decisions/` and source notes in `sources/`.
 2. **Brands inherit shared components.** A brand can replace one with its own file of the same name, add its own, or exclude one.
 3. **Every component is one markdown file** with guidance and the exact HTML and CSS. The previews on this site are rendered from that same code, inside an isolated canvas that only sees the brand's styles.
 4. **A generated brief per brand** (`brands/<id>/brief.md`) merges everything into one file for AI agents, and a generated `brands/<id>/brand.css` holds all of the brand's CSS for pages to link. `npm run check` keeps them in sync.

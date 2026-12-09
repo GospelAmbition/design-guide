@@ -74,6 +74,13 @@ const brief = view === 'brief' ? read(`brands/${id}/brief.md`) : '';
     {view === 'overview' && (
       <>
         <p>{m.summary}</p>
+        {m.status !== 'approved' && (
+          <Aside type={m.status === 'draft' ? 'caution' : 'note'} title={`Status: ${m.status}`}>
+            {m.status === 'draft'
+              ? 'Taken from a live site or design and not yet checked against the real designs. Treat it as a starting point.'
+              : 'Values checked against the real design. Voice, principles and the do and don\'t lists are not yet approved by the layer leads.'}
+          </Aside>
+        )}
         <h2>At a glance</h2>
         <ds-preview><template set:html={overview} /></ds-preview>
         <Content />

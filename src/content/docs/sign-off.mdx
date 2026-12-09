@@ -1,0 +1,92 @@
+---
+title: Signing off a decision
+description: How a decision in the design guide gets accepted or rejected, who can do it, and how it's recorded so everyone can see it was really agreed.
+---
+
+The [decision log](../handbook/decisions/) holds every decision that shapes the guide. A new decision starts as **proposed**, which means not agreed yet. It only becomes **accepted** (or **rejected**) when the right person has said so, and the log shows who, when and where.
+
+That matters because people and AI both follow the guide. An accepted decision gets followed, so nobody can accept one by just changing a word in a file.
+
+## The short version
+
+1. **The decider says yes or no in GoApps.** Close the decision's task, or comment on it.
+2. **Someone records it in the guide.** Usually the Code lead, often with an AI agent doing the typing.
+3. **The guide checks it.** If anything is missing, such as who decided, when, or a link to where, the change is refused until it's fixed.
+
+You only ever need to do step 1 yourself.
+
+## Who decides
+
+| What's being decided | Who signs it off |
+| --- | --- |
+| A decision with a **Who decides** line | The person or people named there. The decision log lists them under "Waiting for a decision". If several are named, all of them must accept it, but any one of them can reject it. |
+| A shared layer (principles, voice, visual, code, workflow) | That layer's lead |
+| A brand | The Visual lead. Once the voice layer exists, the Voice lead approves the brand's voice too. |
+| Something the team decided together in a meeting | The team. The meeting is the record. |
+
+The guide names roles, such as "Visual lead", rather than people, because the repository is public. The GoApps task shows who the person was.
+
+## If you're the decider
+
+Open the decision in the [decision log](../handbook/decisions/) and read it. Each one is short: why it came up, what's proposed, and what changes if it goes ahead. Then, in GoApps:
+
+- **To accept:** close the task, or comment "Approved".
+- **To reject:** comment "Rejected" with a line on why, and close the task. A rejection is recorded just like an acceptance, so the question doesn't get reopened by accident.
+- **To change it:** comment with what you'd change. The decision gets updated and comes back to you.
+
+If you decide something in a meeting instead, say so clearly, so it's in the meeting notes. The notes become the record.
+
+## If you're recording it
+
+Ask an AI agent working in the repository. Claude Code uses the `sign-off` skill; other agents follow the same file at `.claude/skills/sign-off/SKILL.md`. For example:
+
+> The Visual lead accepted "no red text on charcoal" by closing this task: https://apps.gospelambition.org/@go/records/task/… Record the sign-off.
+
+The agent checks that the right person signed off, adds the record, makes any change the decision calls for, and runs the check. It won't record a sign-off without a link to where it happened.
+
+To do it by hand, change the top of the decision's file from this:
+
+```yaml
+status: proposed
+decider: Visual lead
+```
+
+to this:
+
+```yaml
+status: accepted
+decider: Visual lead
+decided_by: Visual lead
+decided_on: 2026-12-15
+record: https://apps.gospelambition.org/@go/records/task/…
+```
+
+Then run `npm run generate` and `npm run check`.
+
+## What the three lines mean
+
+| Line | What to put | Example |
+| --- | --- | --- |
+| `decided_by` | The role that decided. It must match **Who decides** exactly. | `Visual lead` |
+| `decided_on` | The date they decided, not the date you're recording it | `2026-12-15` |
+| `record` | Where they decided: a GoApps link, the name of a meeting note in `sources/`, or a commit in this repository | `meeting-2026-12-02-design-guide` |
+
+Shared layers and brands use the same three lines, named `approved_by`, `approved_on` and `approval`.
+
+## What the check catches
+
+| The check says | What it means |
+| --- | --- |
+| …is missing "decided_by"… | One of the three lines is missing. If there's nothing to link to, the sign-off hasn't happened yet. |
+| …can only be signed off by… | The wrong role is named. It must match **Who decides**, or the layer's lead. |
+| …is in the future, or …before the decision was made | The date is wrong. Use the day it was decided. |
+| "record" must be… | The record isn't a full GoApps link, a meeting note's name, or a commit link. |
+
+## Changing your mind later
+
+Nothing changes back on its own. An accepted decision stays accepted until someone deliberately changes it.
+
+- **To replace a decision**, write a new one that says which decision it replaces, and sign it off the same way. The old one is marked **superseded** and stays in the log, so the history is kept.
+- **To withdraw an approval** of a layer or brand, set its status back and remove the three lines. The check warns if they're left behind.
+
+The rules themselves are a decision in the log: [Sign-offs are recorded in the repo and enforced by the check](../handbook/decisions/2026-12-09-approvals-recorded-in-the-repo/). Where approvals happen, in GoApps, is still [waiting for the team to confirm](../handbook/decisions/2026-12-09-leads-approve-in-goapps/).

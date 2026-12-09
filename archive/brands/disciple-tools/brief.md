@@ -4,6 +4,8 @@
 
 Clear, practical and free. Blue and green on white, heavy Open Sans headings over Roboto, for presenting the Disciple.Tools software to disciple-making teams.
 
+> **Status: draft.** Taken from a live site or design, or inferred by AI, and not yet checked. Treat it as a starting point and flag what you rely on.
+
 > **Building a page?** Read [`build-a-page.md`](../../build-a-page.md) first and follow its steps. This brief is the reference it points you to.
 
 This file is the whole Disciple.Tools brand in one place, with shared composition, components and patterns and Disciple.Tools's overrides already merged. Use it to build or review anything for Disciple.Tools. Follow it exactly.
@@ -69,7 +71,108 @@ A surface sets a background with the text and link colours that pass contrast on
 - **Font Awesome 5 Free** — The only icon set on the marketing pages. Solid (fas) by default; the site also uses regular (far) for fa-clock and fa-check-circle, and one brand icon (fab fa-simplybuilt). Seen on the site: fa-quote-left (testimonial cards), fa-people-carry, fa-clock, fa-dna, fa-simplybuilt (icon grid), fa-check-circle (icon lists). Write <i class="fas fa-quote-left" aria-hidden="true"></i>; it takes the text colour and font size (see the Icon component).
   Source: https://fontawesome.com/v5/search?m=free. v5.15.4, the version the site loads through Elementor, self-hosted in assets/fonts/ (font-awesome.css plus woff2/woff).
 
-## Guidelines
+## Shared guidelines (every brand)
+
+The layers every brand shares: principles, voice, the visual rules common to all brands, and the code contract. Each says how far it can be trusted (draft, verified or approved). Where a shared layer and this brand's guidelines disagree, say so instead of choosing. Why the guide is the way it is: [the decision log](../../decisions/README.md).
+
+### Principles (draft)
+
+Why we design the way we do: the mission, values and non-negotiables every brand shares. Source: `system/guidelines/principles.md`. Decisions behind it: [The guide has five layers, each with a lead](../../decisions/2026-12-02-five-layers-with-leads.md); [Brands stay separate and share principles and process](../../decisions/2026-12-02-separate-brands-shared-principles.md).
+
+Every brand shares this layer ([decision](../../decisions/2026-12-02-separate-brands-shared-principles.md)). It says *why* things are chosen, not just which buttons, text and colours to use. Its job is to make what we design serve our motivation, mission and values. Decisions are made at the level of principles first, and then the team works out tactically how to apply them ([Go Weekly, 2026-11-30](../../sources/meeting-2026-11-30-go-weekly.md)).
+
+#### Agreed so far
+
+- **Brands stay separate; principles are shared.** Each site keeps its own feel. What unites them is the principles and the process, not one design re-coloured.
+- **Explain the why.** Every rule in this guide should be traceable to a principle or a [decision](../../decisions/README.md).
+
+#### Not written yet
+
+No shared principles have been approved. The starting draft is [the principles document](../../sources/principles-doc.md), which hasn't been brought in yet. Until it is:
+
+- **Agents:** don't invent principles. Follow the brand's own guidelines (its principles there are drafts inferred from its design) and list anything that needed a principle in `GAPS.md`.
+- **Writing them:** keep them to one or two pages, and pair each principle with an example of getting it right and getting it wrong. AI follows examples far better than abstractions.
+
+#### Questions to settle
+
+1. What do we never do, on any brand, whatever a page needs?
+2. Who are we designing for first: ministry leaders, field workers, people praying, newcomers? What does that change?
+3. How do free, multilingual and low-bandwidth show up in design choices?
+4. How much do we show people and places, and what consent and safety rules apply to photos from sensitive locations?
+5. When accessibility, brand feel and speed of delivery conflict, which wins?
+
+### Voice and communication (draft)
+
+How we sound in every channel, shared across brands, with each brand's own tone layered on top. Source: `system/guidelines/voice.md`. Decisions behind it: [The guide has five layers, each with a lead](../../decisions/2026-12-02-five-layers-with-leads.md); [Brands stay separate and share principles and process](../../decisions/2026-12-02-separate-brands-shared-principles.md).
+
+#### Not written yet
+
+No shared voice has been approved. The draft is [the voice document](../../sources/voice-doc.md), which is modelled on Mailchimp's content style guide and hasn't been brought in yet. Until it is, each brand's **Voice (draft)** section is the only voice guidance, and it was inferred from that brand's own site copy.
+
+- **Agents:** write in the brand's draft voice, and list any copy you wrote in `GAPS.md` as draft copy to confirm. Never invent facts, numbers, names, quotes or testimonials.
+
+#### What this layer will hold
+
+- Voice: the shared character every brand speaks with. Tone: how it shifts by channel (web, email, social, print, in-app) and by moment (inviting, thanking, explaining, apologising).
+- Word choices: the words we use and the ones we avoid, including Christian vocabulary and how plainly to use it for practitioners and for newcomers.
+- Before and after examples for each channel. These are what make AI sound right.
+- Mechanics: capitalisation, numbers, dates, calls to action, inclusive language and translation-friendly writing.
+
+### Visual and brand style (draft)
+
+What the brands share visually and what each keeps for itself. Each brand's own look lives in its folder. Source: `system/guidelines/visual.md`. Decisions behind it: [The guide has five layers, each with a lead](../../decisions/2026-12-02-five-layers-with-leads.md); [Brands stay separate and share principles and process](../../decisions/2026-12-02-separate-brands-shared-principles.md).
+
+Each brand's look (colours, type, imagery, logos and the rules for them) lives in `brands/<id>/`: its guidelines, tokens and assets. This page covers the portfolio: what is shared and what differs ([decision](../../decisions/2026-12-02-separate-brands-shared-principles.md)).
+
+#### Shared by every brand
+
+These are already enforced by `npm run check`:
+
+- Text meets WCAG AA contrast on every surface: 4.5:1, or 3:1 for large text only.
+- Every brand defines named surfaces (a background with the text and link colours that pass on it), so colours are picked as pairs, never one by one.
+- Every brand documents each asset: what it is, where to use it, its minimum size and clear space.
+
+#### Brand status
+
+Each brand's `guidelines.md` sets a `status`: `draft` (taken from a live site or design but not checked), `verified` (checked against the real design) or `approved` (signed off by the Visual lead). `llms.txt`, each brief and the viewer show it. Today only Gospel Ambition is verified ([decision](../../decisions/2026-12-09-keep-unchecked-brands-as-drafts.md)).
+
+#### Open questions
+
+The input is [the visual and brand style pages](../../sources/visual-brand-pages.md).
+
+1. Which small pieces should look alike across brands: button shape (pill or rounded rectangle), form fields, focus rings, icon style?
+2. How does a product brand show it belongs to Gospel Ambition: an endorsement line, a shared footer, nothing?
+3. What imagery rules hold for all brands (real people, consent, places)?
+4. Which formats beyond the web need rules: slides, print, email, social?
+
+### Code (tokens and components) (draft)
+
+The contract every build must meet on any platform, and the profiles that say how to meet it in a given stack. Source: `system/guidelines/code.md`. Decisions behind it: [The guide has five layers, each with a lead](../../decisions/2026-12-02-five-layers-with-leads.md); [Brands stay separate and share principles and process](../../decisions/2026-12-02-separate-brands-shared-principles.md).
+
+This layer has two parts. The **contract** is what must be true of anything we build, whatever it is built with. A **profile** says how to meet the contract in one stack. The contract is required; a profile is the recommended way, and the team that owns a platform may write its own.
+
+#### The contract
+
+1. **Use the brand's named values only.** Colours, fonts, sizes, spacing, radii and shadows come from the brand's tokens, never typed-in raw values. If a value is missing, say so; don't invent one.
+2. **Names say what a value is for** (`surface.dark.text`, `space.m`), not what it looks like or which framework it came from.
+3. **Contrast meets WCAG AA:** text 4.5:1, large text 3:1, and 3:1 for the edges of controls such as form fields.
+4. **Every form field has a visible label**, and every control can be reached and used with a keyboard, with a visible focus state.
+5. **One primary action per block.** Secondary actions use the brand's secondary styles.
+6. **Layouts respond to the space they're given** and work from 320px wide up, with no sideways scrolling.
+7. **Use the brand's components and patterns as they are** before building anything new. Record anything new as a gap.
+8. **Images have text alternatives**, and decorative ones are hidden from screen readers.
+
+#### Profiles
+
+| Profile | Where it is | Status |
+| --- | --- | --- |
+| HTML and CSS (CUBE CSS, intrinsic layouts) | This repo: `llms.txt`, `brands/<id>/brand.css`, `build-a-page.md`, checked by `scripts/check-page.mjs` | In use |
+| WordPress (`theme.json`, blocks) | Not written | — |
+| Prayer.Tools v3 | Not written | — |
+
+To add a profile, describe how the tokens become that platform's variables, where components live, and which checks run. Generate it from `tokens.json` rather than copying values.
+
+## Disciple.Tools guidelines
 
 > Scraped from https://disciple.tools in October 2026, from the live pages and the theme repository [disciple-tools-public-site](https://github.com/ChrisChasm/disciple-tools-public-site). Colours, type and spacing are what the site renders. Voice, principles and the do/don't lists are a **draft** inferred from the site's copy. Have the Disciple.Tools team confirm them. This brand covers the marketing site, not the Disciple.Tools app.
 

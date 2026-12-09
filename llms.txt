@@ -1,6 +1,6 @@
 # Design System
 
-> Brand guides for building on-brand websites, written to be read and edited by AI agents. Each brand defines its tokens, voice, rules, components and assets as plain files. The Starlight site in src/ is only a viewer for humans; everything you need is in brands/ and system/.
+> The design guide for Gospel Ambition and its products, written to be read and edited by AI agents. It has five layers (principles, voice, visual, code, workflow). The layers every brand shares are in system/guidelines/. Each brand's look, voice, tokens, components and assets are in brands/<id>/. Why things are the way they are is in decisions/, and what the guide was built from is in sources/. The Starlight site in src/ is only a viewer for humans.
 
 **Building a page or site for a brand? Read [`build-a-page.md`](build-a-page.md) and follow its steps.** Don't build pages inside this repo.
 
@@ -10,8 +10,25 @@
 2. Read `brands/<id>/brief.md`. It is the whole brand in one file, with shared components and brand overrides already merged. You normally need nothing else.
 3. Follow the brief exactly: load its fonts and `brands/<id>/brand.css`, and copy component HTML from it (never its CSS, which is all in brand.css). Anything else goes in the page's own `site.css`, using only the CSS variables, never raw colours, sizes or font names. `build-a-page.md` has the full process and `scripts/check-page.mjs` checks the result.
 4. If the brief doesn't cover something (a component it doesn't have, a missing rule), say so instead of inventing brand decisions.
+5. Check the **status** of what you rely on. Every brand and shared guideline is `draft` (unchecked or inferred, so treat it as a proposal), `verified` (checked against the real design, not yet approved) or `approved` (follow it exactly). When you rely on a draft, say so in what you hand over.
 
-## How the source is organised
+## How the guide is organised
+
+The guide is a wiki that AI helps maintain and people approve. It holds three kinds of content:
+
+- `sources/<slug>.md` — one note per raw source (a document, meeting, design file or site): where it lives and what the guide took from it. The source itself is never edited. This repo is public, so notes link to internal material through GoApps and never paste it.
+- **Guidance**: `system/guidelines/<layer>.md` for each shared layer (principles, voice, visual, code, workflow; frontmatter `title`, `layer`, `status`, `lead`, `summary`, and `brief: false` to keep it out of the briefs), and `brands/<id>/` for each brand. Every piece has a `status`, and a layer's lead approves changes to it.
+- `decisions/YYYY-MM-DD-slug.md` — the decision log: frontmatter `title`, `status` (proposed, accepted, superseded, rejected), `layers`, `decider` (for a proposed decision), `decided_by`, `decided_on` and `record` (once decided), `sources`, `affects`, `supersedes`, then **Context**, **Decision** and **Consequences**. Log decisions, not details.
+
+Link between pages with ordinary relative markdown links (`../decisions/2026-12-02-x.md`). The site turns them into its own pages, and the generator lists each source's backlinks in `sources/README.md`.
+
+### Maintaining the guide
+
+- **Ingest.** When a document, meeting or design arrives, add a note in `sources/`. Update the guidance it affects, leaving it at `status: draft`. Add a `proposed` decision for anything it settles, naming who decides. Never mark anything `approved` or `accepted` yourself unless the person you are working with is the decider and says so, and there is a record to link: a sign-off needs `approved_by`, `approved_on` and `approval` (guidance) or `decided_by`, `decided_on` and `record` (decisions), naming the role and linking a GoApps task, a note in `sources/` or a commit. Never invent a record. To record a sign-off, follow `.claude/skills/sign-off/SKILL.md`.
+- **Answer.** Answer questions from the guide, citing the files. If the answer is new and worth keeping, offer to file it back as guidance or as a proposed decision.
+- **Lint.** `npm run check` validates statuses, links, sources and decisions as well as brands, and warns about sources that nothing cites. When asked for a review, also look for contradictions between layers, stale claims, and questions that have no answer yet.
+
+## How the brand source is organised
 
 - `system/composition/<name>.md` — shared layout primitives every brand gets (Every Layout / CUBE CSS: flow, cluster, repel, switcher, sidebar, grid, frame, cover, reel, imposter, center, box, container, with-icon). Same format as components. Each primitive is tuned with its own settings: custom properties read with a fallback (`--flow-space`, `--gutter`, `--threshold`, …), set inline on the element (to tokens only) or in a block's CSS; when unset they fall back to the brand's tokens.
 - `system/components/<name>.md` — shared components every brand gets. Each file has guidance, then one `css` block and one or more `html` example blocks. The site renders live previews from exactly these blocks.
@@ -19,7 +36,7 @@
 - `system/base.css` — base element styles (body, headings, links). Tokens only.
 - `system/reset.css` — a small structural reset, first in every brand.css.
 - `system/utilities.json` — the utility classes every brand gets, generated from its tokens (`.py-xl`, `.weight-bold`, `.text-center`, `.visually-hidden`, …). A brand adds or changes them in `brands/<id>/utilities.json`.
-- `brands/<id>/guidelines.md` — frontmatter (`name`, `summary`, `fonts`, `icons`, `exclude`) plus voice, principles, do and don't.
+- `brands/<id>/guidelines.md` — frontmatter (`name`, `summary`, `status`, `fonts`, `icons`, `exclude`) plus voice, principles, do and don't.
   - `fonts`: a list of stylesheets. Each is a URL (e.g. Google Fonts) or a path inside the brand folder for self-hosted fonts (e.g. `assets/fonts/fonts.css`).
   - `icons`: one line of text, or a list of icon sets, each `{ name, use, source?, files? }`, where `use` says when to pick that set.
 - `brands/<id>/tokens.json` — design tokens (DTCG format). Groups are free-form: besides colour, font, size and so on, a brand can define `gradient` and `shadow` tokens, whose values may reference colour tokens (`linear-gradient({color.a}, {color.b})`). `brands/<id>/tokens.<mode>.json` holds the overrides for a mode such as dark; it must define every colour token.
@@ -50,8 +67,8 @@
 
 ## Editing the design system
 
-- Edit only source files: `system/`, `brands/<id>/guidelines.md`, `tokens*.json`, `utilities.json`, `composition/`, `components/`, `patterns/`, `assets/`, `base.css`, `build-a-page.md`, and the hand-written part of this file.
-- Never edit generated files: `brands/<id>/brief.md`, `brands/<id>/tokens.css`, `brands/<id>/brand.css`, `brands/<id>/kit.json`, and the GENERATED block below. Run `npm run generate` after editing sources.
+- Edit only source files: `system/` (including `system/guidelines/`), `decisions/`, `sources/`, `brands/<id>/guidelines.md`, `tokens*.json`, `utilities.json`, `composition/`, `components/`, `patterns/`, `assets/`, `base.css`, `build-a-page.md`, and the hand-written part of this file.
+- Never edit generated files: `brands/<id>/brief.md`, `brands/<id>/tokens.css`, `brands/<id>/brand.css`, `brands/<id>/kit.json`, and the GENERATED blocks in this file, `decisions/README.md` and `sources/README.md`. Run `npm run generate` after editing sources.
 - Component CSS may only use the brand's CSS variables for colours, fonts, weights, sizes, spacing and radii. Small structural values (`0`, `1px` borders, `100%`) are fine. A `var(--name, fallback)` with a fallback is a setting and may use any name; a `var()` without one must be a brand token.
 - To add a brand, create `brands/<id>/` with `guidelines.md`, `tokens.json` and `assets/assets.md` (copy an existing brand), then run `npm run generate`.
 - Run `npm run check` before committing. It validates every brand and fails if generated files are stale. The same check runs as a pre-commit hook and in CI.
@@ -60,12 +77,21 @@
 <!-- BEGIN GENERATED: npm run generate -->
 ## Brands
 
-- **Disciple.Tools** — Clear, practical and free. Blue and green on white, heavy Open Sans headings over Roboto, for presenting the Disciple.Tools software to disciple-making teams.
-  Start with `brands/disciple-tools/brief.md`. Stylesheet for pages: `brands/disciple-tools/brand.css`. Source folder: `brands/disciple-tools/`.
-- **Gospel Ambition** — Confident, warm and mission-driven. Brand red and charcoal on white, heavy Poppins headlines and sweeping red curves, for inviting ministries to use free disciple-making tools.
+- **Gospel Ambition** (verified) — Confident, warm and mission-driven. Brand red and charcoal on white, heavy Poppins headlines and sweeping red curves, for inviting ministries to use free disciple-making tools.
   Start with `brands/gospel-ambition/brief.md`. Stylesheet for pages: `brands/gospel-ambition/brand.css`. Source folder: `brands/gospel-ambition/`.
-- **Prayer.Global** — Bold, hopeful and mission-driven. Navy and orange, all-caps Bebas Kai headings, for mobilising people to pray for every place on earth.
-  Start with `brands/prayer-global/brief.md`. Stylesheet for pages: `brands/prayer-global/brand.css`. Source folder: `brands/prayer-global/`.
+
+## Shared guidelines
+
+- `system/guidelines/principles.md` (draft) — Why we design the way we do: the mission, values and non-negotiables every brand shares.
+- `system/guidelines/voice.md` (draft) — How we sound in every channel, shared across brands, with each brand's own tone layered on top.
+- `system/guidelines/visual.md` (draft) — What the brands share visually and what each keeps for itself. Each brand's own look lives in its folder.
+- `system/guidelines/code.md` (draft) — The contract every build must meet on any platform, and the profiles that say how to meet it in a given stack.
+- `system/guidelines/workflow.md` (draft) — How people and AI use the guide, and how the guide itself changes.
+
+## Decisions and sources
+
+- `decisions/README.md` — the decision log: 12 accepted, 3 proposed.
+- `sources/README.md` — the documents, meetings, designs and sites the guide was built from, with what each fed.
 
 ## Shared composition
 

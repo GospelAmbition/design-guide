@@ -1,0 +1,29 @@
+---
+// Starlight's page title, with a trail above it on the guide's own pages (/handbook/…):
+// "The guide › Decision log › <decision>", "The guide › Sources › <source>", "The guide › <layer>".
+// The guide is flat, so the trail is at most three steps and doubles as the way back.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const parts = Astro.url.pathname.slice(base.length).split('/').filter(Boolean);
+const title = Astro.locals.starlightRoute.entry.data.title;
+const SECTIONS = { decisions: 'Decision log', sources: 'Sources' };
+
+let trail = null;
+if (parts[0] === 'handbook' && parts.length >= 2) {
+  trail = [{ label: 'The guide' }];
+  if (SECTIONS[parts[1]] && parts.length > 2) trail.push({ label: SECTIONS[parts[1]], href: `${base}/handbook/${parts[1]}/` });
+  trail.push({ label: title, current: true });
+}
+---
+
+{trail && (
+  <nav class="ds-trail" aria-label="Breadcrumb">
+    <ol>
+      {trail.map((t) => (
+        <li>{t.current ? <span aria-current="page">{t.label}</span> : t.href ? <a href={t.href}>{t.label}</a> : <span>{t.label}</span>}</li>
+      ))}
+    </ol>
+  </nav>
+)}
+<Default />

@@ -25,3 +25,21 @@
   :root[data-has-sidebar][data-sidebar-collapsed] { --sl-content-inline-start: 0rem; --__sidebar-pad: 0rem; }
   :root[data-sidebar-collapsed] .sidebar-pane { display: none; }
 }
+
+/* Decision metadata on /handbook/decisions/<name>/ */
+.ds-meta { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; font-size: .875rem; border-top: 1px solid var(--sl-color-gray-5); padding-top: 1rem; }
+.ds-meta dt { font-weight: 600; }
+.ds-meta dd { margin: 0 !important; }
+
+/* The sidebar section of a page that isn't listed itself, such as one decision (script in astro.config.mjs). */
+#starlight__sidebar a[aria-current='location'] { color: var(--sl-color-text-invert); background-color: var(--sl-color-text-accent); font-weight: 600; }
+
+/* Trail above the title on the guide's pages (src/components/PageTitle.astro). */
+.ds-trail ol { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; list-style: none; padding: 0; margin: 1rem 0 -.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.ds-trail li { display: flex; min-width: 0; max-width: 100%; }
+.ds-trail li + li::before { content: '›'; margin-inline-end: .5rem; color: var(--sl-color-gray-4); }
+.ds-trail a { color: inherit; }
+.ds-trail a:hover { color: var(--sl-color-white); }
+.ds-trail [aria-current] { max-width: 40ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a phone the title is right below, so the trail stops at the section. */
+@media (max-width: 50rem) { .ds-trail li:has([aria-current]):not(:first-child) { display: none; } }
