@@ -31,8 +31,36 @@ export function fences(body) {
   return out;
 }
 
-const loadDocs = (dir) =>
+export const loadDocs = (dir) =>
   list(dir, '.md').map((f) => ({ name: f.slice(0, -3), path: `${dir}/${f}`, ...parseMarkdown(read(`${dir}/${f}`)) }));
+
+// The guide's layers, top to bottom, as the team agreed them (see decisions/). Each has a lead.
+export const LAYERS = ['principles', 'voice', 'visual', 'code', 'workflow'];
+// How far a piece of guidance can be trusted: draft (unchecked, may be a guess), verified (checked
+// against the real design or source, not yet approved), approved (the layer lead has signed it off).
+export const GUIDE_STATUS = ['draft', 'verified', 'approved'];
+export const DECISION_STATUS = ['proposed', 'accepted', 'superseded', 'rejected'];
+// Files in decisions/ and sources/ that are not entries: the generated index and the folder's readme.
+const NOT_ENTRIES = new Set(['index', 'README']);
+const entries = (dir) => loadDocs(dir).filter((d) => !NOT_ENTRIES.has(d.name));
+
+// Shared guidance every brand gets, one file per layer, in layer order.
+export const loadGuidelines = () =>
+  loadDocs('system/guidelines').sort((a, b) => LAYERS.indexOf(a.data.layer) - LAYERS.indexOf(b.data.layer));
+// decisions/YYYY-MM-DD-slug.md; the date comes from the file name, oldest first.
+export const loadDecisions = () => entries('decisions').map((d) => ({ ...d, date: d.name.slice(0, 10) }));
+// sources/<slug>.md: one note per raw source (a doc, meeting, design file or site). The source itself is never edited.
+export const loadSources = () => entries('sources');
+// Repo paths a markdown body links to, resolved from the file's own folder. External links and anchors are skipped.
+export function repoLinks(path, body) {
+  const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  return [...body.matchAll(/\]\((?!https?:|mailto:|#)([^)\s#]+)(?:#[^)\s]*)?\)/g)].map(([, link]) => {
+    const parts = [...(dir ? dir.split('/') : []), ...link.split('/')];
+    const out = [];
+    for (const p of parts) p === '..' ? out.pop() : p && p !== '.' && out.push(p);
+    return out.join('/');
+  });
+}
 
 // DTCG tokens -> [{ name, value, type, description }], name matching the CSS variable (without --)
 export const flattenTokens = (obj, path = []) =>
@@ -138,5 +166,11 @@ export function resolveBrand(brand, system = loadSystem()) {
 
 export const loadAll = () => {
   const system = loadSystem();
-  return { system, brands: brandIds().map((id) => resolveBrand(loadBrand(id), system)) };
+  return {
+    system,
+    brands: brandIds().map((id) => resolveBrand(loadBrand(id), system)),
+    guidelines: loadGuidelines(),
+    decisions: loadDecisions(),
+    sources: loadSources(),
+  };
 };

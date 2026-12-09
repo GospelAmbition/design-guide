@@ -2,7 +2,7 @@
 // Runs as the pre-commit hook and in CI. Exit code 1 on any error.
 import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
-import { ROOT, KINDS, REQUIRED_SPACE, read, exists, fences, flattenTokens, loadSystem, loadBrand, resolveBrand, brandIds, isUrl, fontHref } from './lib/brands.mjs';
+import { ROOT, KINDS, REQUIRED_SPACE, read, exists, fences, flattenTokens, loadSystem, loadBrand, resolveBrand, brandIds, isUrl, fontHref, LAYERS, GUIDE_STATUS, DECISION_STATUS, loadGuidelines, loadDecisions, loadSources, repoLinks } from './lib/brands.mjs';
 import { buildOutputs, surfaceContrast } from './generate.mjs';
 import { surfaces, utilityRules } from './lib/brand-css.mjs';
 import { newReport, cssModel, checkHtml as checkPageHtml, withFontClasses } from './lib/page-rules.mjs';
@@ -14,6 +14,8 @@ const REQUIRED_SURFACE_ROLES = ['background', 'text'];
 
 const errors = [];
 const err = (where, msg) => errors.push(`${where}: ${msg}`);
+const warnings = [];
+const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
 
 const RAW_COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|\b(?:white|black|red|green|blue|gray|grey|orange|yellow|purple|pink)\b/i;
 
@@ -55,6 +57,98 @@ for (const kind of KINDS) {
 }
 if (!exists(system.base)) err(system.base, 'missing.');
 
+// The guide's knowledge layer: shared guidelines, decisions and sources (see decisions/2026-12-09-guide-as-maintained-wiki.md).
+const oneOf = (where, key, value, allowed) => {
+  if (!allowed.includes(value)) err(where, `"${key}" must be one of ${allowed.join(', ')}${value === undefined ? '' : ` (it is "${value}")`}.`);
+};
+const layerList = (where, list) => {
+  if (!Array.isArray(list) || !list.length) return err(where, `"layers" must list one or more of ${LAYERS.join(', ')}.`);
+  for (const l of list) if (!LAYERS.includes(l)) err(where, `unknown layer "${l}". Layers are ${LAYERS.join(', ')}.`);
+};
+
+const guidelines = loadGuidelines();
+const seenLayers = new Set();
+for (const g of guidelines) {
+  for (const key of ['title', 'summary', 'lead']) if (!g.data[key]) err(g.path, `frontmatter needs "${key}".`);
+  oneOf(g.path, 'layer', g.data.layer, LAYERS);
+  oneOf(g.path, 'status', g.data.status, GUIDE_STATUS);
+  if (seenLayers.has(g.data.layer)) err(g.path, `a second file for the "${g.data.layer}" layer. One file per layer.`);
+  seenLayers.add(g.data.layer);
+}
+
+const decisions = loadDecisions();
+const sources = loadSources();
+const decisionNames = new Set(decisions.map((d) => d.name));
+const sourceNames = new Set(sources.map((x) => x.name));
+for (const d of decisions) {
+  if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(d.name)) err(d.path, 'name the file YYYY-MM-DD-short-slug.md.');
+  if (!d.data.title) err(d.path, 'frontmatter needs a "title".');
+  oneOf(d.path, 'status', d.data.status, DECISION_STATUS);
+  layerList(d.path, d.data.layers);
+  if (d.data.status === 'proposed' && !d.data.decider) err(d.path, 'a proposed decision needs a "decider": who accepts or rejects it.');
+  for (const h of ['Context', 'Decision', 'Consequences']) if (!new RegExp(`^## ${h}\\s*$`, 'm').test(d.body)) err(d.path, `needs a "## ${h}" section.`);
+  for (const x of d.data.sources ?? []) if (!sourceNames.has(x)) err(d.path, `source "${x}" is not a note in sources/ (give the file name without .md).`);
+  for (const a of d.data.affects ?? []) if (!exists(a.replace(/\/$/, ''))) err(d.path, `affects ${a}, which does not exist. Update the path, or supersede the decision.`);
+  for (const x of d.data.supersedes ?? []) {
+    const old = decisions.find((o) => o.name === x);
+    if (!old) err(d.path, `supersedes "${x}", which is not a decision in decisions/.`);
+    else if (old.data.status !== 'superseded') err(old.path, `is superseded by ${d.name}; set its status to superseded.`);
+  }
+  if (d.data.status === 'superseded' && !decisions.some((o) => (o.data.supersedes ?? []).includes(d.name))) err(d.path, 'is superseded, but no decision lists it in "supersedes".');
+}
+for (const x of sources) {
+  if (!x.data.title) err(x.path, 'frontmatter needs a "title".');
+  if (!x.data.where) err(x.path, 'frontmatter needs "where": how to find the source.');
+  oneOf(x.path, 'kind', x.data.kind, ['doc', 'meeting', 'design-file', 'site', 'tracker', 'reference']);
+  oneOf(x.path, 'ingested', x.data.ingested, ['no', 'partly', 'yes']);
+  layerList(x.path, x.data.layers);
+}
+
+// Sign-off records (decisions/2026-12-09-approvals-recorded-in-the-repo.md). Approved guidance and decided
+// decisions must say who signed them off, when, and where that is recorded, so a status can't be changed silently.
+const today = new Date().toISOString().slice(0, 10);
+const RECORD_HINT = 'a GoApps link (https://apps.gospelambition.org/…), a commit link in this repo, or the name of a note in sources/';
+const isRecord = (r) => typeof r === 'string' && (r.startsWith('https://apps.gospelambition.org/') || /^https:\/\/github\.com\/GospelAmbition\/design-guide\/commit\/[0-9a-f]{7,40}$/.test(r) || sourceNames.has(r));
+function signOff(where, data, [by, on, record], { signed, allowed, notBefore }) {
+  if (!signed) {
+    const stale = [by, on, record].filter((k) => data[k] !== undefined);
+    if (stale.length) warn(where, `has ${stale.map((k) => `"${k}"`).join(', ')} but its status is "${data.status}". Remove them if the sign-off no longer stands.`);
+    return;
+  }
+  const missing = [by, on, record].filter((k) => !data[k]);
+  if (missing.length) return err(where, `status "${data.status}" is missing ${missing.map((k) => `"${k}"`).join(', ')}. A sign-off records who (by role), the date, and the record: ${RECORD_HINT}. Only set this status when the sign-off really happened.`);
+  if (allowed && !allowed.includes(data[by])) err(where, `"${by}" is "${data[by]}", but this can only be signed off by ${allowed.join(' or ')}.`);
+  const date = String(data[on]);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) err(where, `"${on}" must be a date, YYYY-MM-DD.`);
+  else if (date > today) err(where, `"${on}" (${date}) is in the future.`);
+  else if (notBefore && date < notBefore) err(where, `"${on}" (${date}) is before the decision was made (${notBefore}).`);
+  if (!isRecord(data[record])) err(where, `"${record}" must be ${RECORD_HINT} (it is "${data[record]}").`);
+}
+const GUIDE_FIELDS = ['approved_by', 'approved_on', 'approval'];
+for (const g of guidelines) signOff(g.path, g.data, GUIDE_FIELDS, { signed: g.data.status === 'approved', allowed: [g.data.lead] });
+for (const d of decisions) {
+  signOff(d.path, d.data, ['decided_by', 'decided_on', 'record'], {
+    signed: ['accepted', 'rejected', 'superseded'].includes(d.data.status),
+    // Accepting needs every decider named; any one of them can reject ("Code lead and Visual lead").
+    allowed: !d.data.decider ? undefined : d.data.status === 'rejected' ? [d.data.decider, ...String(d.data.decider).split(/,\s*|\s+and\s+|\s*,?\s*with\s+/).filter(Boolean)] : [d.data.decider],
+    notBefore: d.name.slice(0, 10),
+  });
+}
+
+// Links between guide pages must resolve (brand guidelines link to site pages, so they are not checked here).
+const linked = new Set();
+for (const doc of [...guidelines, ...decisions, ...sources, ...['decisions/README.md', 'sources/README.md'].filter(exists).map((p) => ({ path: p, body: read(p) }))]) {
+  for (const target of repoLinks(doc.path, doc.body)) {
+    linked.add(target);
+    if (!exists(target)) err(doc.path, `links to ${target}, which does not exist.`);
+  }
+}
+for (const b of brandIds()) if (exists(`brands/${b}/guidelines.md`)) for (const t of repoLinks(`brands/${b}/guidelines.md`, read(`brands/${b}/guidelines.md`))) linked.add(t);
+for (const x of sources) {
+  const cited = linked.has(x.path) || decisions.some((d) => (d.data.sources ?? []).includes(x.name));
+  if (!cited) warn(x.path, 'nothing in the guide cites this source yet. Ingest it, or link it from the guidance or decision it informs.');
+}
+
 const brands = [];
 for (const id of brandIds()) {
   const dir = `brands/${id}`;
@@ -69,6 +163,8 @@ for (const id of brandIds()) {
   if (!brand.guidelines) { err(dir, 'missing guidelines.md.'); continue; }
   if (!brand.tokens) { err(dir, 'missing tokens.json.'); continue; }
   for (const key of ['name', 'summary']) if (!brand.meta[key]) err(`${dir}/guidelines.md`, `frontmatter needs "${key}".`);
+  oneOf(`${dir}/guidelines.md`, 'status', brand.meta.status, GUIDE_STATUS);
+  signOff(`${dir}/guidelines.md`, brand.meta, GUIDE_FIELDS, { signed: brand.meta.status === 'approved', allowed: ['Visual lead', 'Visual lead and Voice lead'] });
   if (brand.meta.fonts && !Array.isArray(brand.meta.fonts)) err(`${dir}/guidelines.md`, '"fonts" must be a list of stylesheet URLs or paths inside the brand folder.');
   for (const u of Array.isArray(brand.meta.fonts) ? brand.meta.fonts : []) {
     if (!isUrl(u) && !exists(fontHref(brand, u))) err(`${dir}/guidelines.md`, `font stylesheet ${u} does not exist in ${dir}/.`);
@@ -140,7 +236,7 @@ for (const id of brandIds()) {
 // Generated files: build in memory, then compare.
 let outputs = {};
 try {
-  outputs = await buildOutputs({ system, brands });
+  outputs = await buildOutputs({ system, brands, guidelines, decisions, sources });
 } catch (e) {
   err('scripts/generate.mjs', e.message);
 }
@@ -195,8 +291,9 @@ for (const [p, content] of Object.entries(outputs)) {
   if (!existsSync(file) || readFileSync(file, 'utf8') !== content) err(p, 'is stale. Run `npm run generate` (never edit this file by hand).');
 }
 
+if (warnings.length) console.warn(`Warnings (${warnings.length}):\n` + warnings.map((w) => `  - ${w}`).join('\n'));
 if (errors.length) {
   console.error(`Design system check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
   process.exit(1);
 }
-console.log(`Design system check passed: ${brands.length} brands, ${Object.keys(outputs).length} generated files up to date.`);
+console.log(`Design system check passed: ${brands.length} brands, ${guidelines.length} shared guidelines, ${decisions.length} decisions, ${sources.length} sources, ${Object.keys(outputs).length} generated files up to date.`);

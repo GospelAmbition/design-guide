@@ -1,6 +1,6 @@
 # Design System
 
-Brand guides as plain files that AI agents (and people) can read and edit directly. The Starlight site is a viewer on top of them.
+The design guide for Gospel Ambition and its products, as plain files that AI agents (and people) can read and edit directly. It has five layers (principles, voice, visual, code, workflow), a [decision log](decisions/README.md) and [notes on its sources](sources/README.md). The Starlight site is a viewer on top of them.
 
 **Agents: read [`llms.txt`](llms.txt) first.** It explains the layout, the override rules and how to edit.
 
@@ -22,10 +22,12 @@ node scripts/screenshot-page.mjs ../my-page         # 375/768/1280px screenshots
 ## Layout
 ```
 llms.txt                  entry point for agents (brand list is generated)
+decisions/                the decision log: one YYYY-MM-DD-slug.md per decision; README.md lists them (generated)
+sources/                  one note per raw source (doc, meeting, design, site); README.md lists them with backlinks
 build-a-page.md           the process every agent follows to build a page from a brand
-system/                   shared: composition/, components/, patterns/, base.css, reset.css, utilities.json
+system/                   shared: guidelines/ (one file per layer), composition/, components/, patterns/, base.css, reset.css, utilities.json
 brands/<id>/              one folder per brand
-  guidelines.md           name, summary, fonts, icons, exclude + voice and rules
+  guidelines.md           name, summary, status, fonts, icons, exclude + voice and rules
   tokens.json             DTCG tokens (incl. threshold.* and surface.*); tokens.<mode>.json for modes like dark
   utilities.json          optional: brand additions to the generated utilities
   composition/ components/ patterns/   overrides (same name as shared) and brand-only items
@@ -56,9 +58,9 @@ Better to iteratively improve and not get it fully right first time as we don't 
 Naming of class colours needs to be more what they are for if they have a function. and shades of colour can use the number system if they are not functional.
 
 Get minimum thing going.
-- [x] Prayer.Global
+- [x] Prayer.Global (archived 9 Dec 2026, see `archive/`)
 - [x] Gospel Ambition from prospectus.
-- [x] Disciple.Tools
+- [x] Disciple.Tools (archived 9 Dec 2026, see `archive/`)
 - [ ] Empty Prayer.Tools and see if Chad can suck his brand from a design file into the design guide.
 
 and then see if Chad can do a second pass before doing some more.

@@ -1,6 +1,7 @@
 ---
 name: Disciple.Tools
 summary: "Clear, practical and free. Blue and green on white, heavy Open Sans headings over Roboto, for presenting the Disciple.Tools software to disciple-making teams."
+status: draft
 fonts:
   - "https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Roboto:ital,wght@0,400;0,700;0,800;1,700&display=swap"
   - assets/fonts/font-awesome.css

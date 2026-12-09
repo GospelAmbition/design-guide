@@ -1,0 +1,95 @@
+---
+// The guide's shared layers, decision log and sources, rendered from the repo files.
+// /handbook/<layer>/            system/guidelines/<layer>.md
+// /handbook/decisions/          decisions/README.md (the log)
+// /handbook/decisions/<name>/   one decision
+// /handbook/sources/            sources/README.md
+// /handbook/sources/<name>/     one source note
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Aside, Badge } from '@astrojs/starlight/components';
+import { getCollection, render } from 'astro:content';
+import { loadGuidelines, loadDecisions, loadSources, repoLinks, read } from '../../../scripts/lib/brands.mjs';
+import { decisionsFor } from '../../../scripts/generate.mjs';
+import { sitePath } from '../../plugins/remark-repo-links.mjs';
+
+export function getStaticPaths() {
+  return [
+    ...loadGuidelines().map((g) => ({ params: { page: g.name }, props: { view: 'guideline', path: g.path } })),
+    { params: { page: 'decisions' }, props: { view: 'index', path: 'decisions/README.md' } },
+    ...loadDecisions().map((d) => ({ params: { page: `decisions/${d.name}` }, props: { view: 'decision', path: d.path } })),
+    { params: { page: 'sources' }, props: { view: 'index', path: 'sources/README.md' } },
+    ...loadSources().map((x) => ({ params: { page: `sources/${x.name}` }, props: { view: 'source', path: x.path } })),
+  ];
+}
+
+const { view, path } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (repoPath) => { const p = sitePath(repoPath); return p.startsWith('/') ? base + p : p; };
+
+const guidelines = loadGuidelines();
+const decisions = loadDecisions();
+const sources = loadSources();
+const doc = [...guidelines, ...decisions, ...sources].find((d) => d.path === path);
+
+const entries = [...(await getCollection('systemFiles')), ...(await getCollection('decisionFiles')), ...(await getCollection('sourceFiles'))];
+const entry = entries.find((e) => e.filePath?.replaceAll('\\', '/').endsWith(path));
+const { Content, headings } = await render(entry);
+
+const STATUS_VARIANT = { draft: 'caution', verified: 'note', approved: 'success', proposed: 'caution', accepted: 'success', superseded: 'default', rejected: 'danger' };
+const title = view === 'index' ? read(path).match(/^# (.+)$/m)?.[1] ?? path : doc.data.title;
+const description = doc?.data.summary;
+
+// Everything in the guide that points at this file: decisions that list it, and pages that link to it.
+const pages = [...guidelines, ...decisions, ...sources];
+const backlinks = doc ? pages.filter((d) => d.path !== path && (repoLinks(d.path, d.body).includes(path) || (d.data.sources ?? []).includes(doc.name) || (d.data.supersedes ?? []).includes(doc.name))) : [];
+const supersededBy = view === 'decision' ? decisions.filter((d) => (d.data.supersedes ?? []).includes(doc.name)) : [];
+const governing = view === 'guideline' ? decisionsFor(decisions, path) : [];
+
+// Who signed it off, when, and the record: a link, or a note in sources/.
+const [by, on, rec] = view === 'decision' ? ['decided_by', 'decided_on', 'record'] : ['approved_by', 'approved_on', 'approval'];
+const signOff = doc?.data[by] && { by: doc.data[by], on: doc.data[on], record: doc.data[rec] };
+const recordNote = signOff && sources.find((s) => s.name === signOff.record);
+const recordHref = signOff && (recordNote ? href(recordNote.path) : signOff.record);
+const recordText = recordNote ? recordNote.data.title : signOff?.record?.includes('/commit/') ? 'commit' : 'GoApps record';
+---
+<StarlightPage frontmatter={{ title, description }} headings={headings}>
+  {view === 'guideline' && (
+    <p>
+      <Badge text={doc.data.status} variant={STATUS_VARIANT[doc.data.status]} /> Layer lead: {doc.data.lead}.
+      {doc.data.status !== 'approved' && <> Not yet approved: treat it as a proposal.</>}
+      {signOff && <> Approved by the {signOff.by} on {signOff.on} (<a href={recordHref}>{recordText}</a>).</>}
+    </p>
+  )}
+  {view === 'decision' && (
+    <>
+      <p><Badge text={doc.data.status} variant={STATUS_VARIANT[doc.data.status]} /> {doc.date} · {(doc.data.layers ?? []).join(', ')}{doc.data.decider && doc.data.status === 'proposed' && <> · Who decides: {doc.data.decider}</>}{signOff && <> · Decided by {signOff.by} on {signOff.on} (<a href={recordHref}>{recordText}</a>)</>}</p>
+      {supersededBy.length > 0 && <Aside type="caution">Superseded by {supersededBy.map((d, i) => <>{i > 0 && ', '}<a href={href(d.path)}>{d.data.title}</a></>)}.</Aside>}
+    </>
+  )}
+  {view === 'source' && (
+    <p><Badge text={`ingested: ${doc.data.ingested}`} variant={doc.data.ingested === 'yes' ? 'success' : 'caution'} /> {doc.data.kind}{doc.data.date && <> · {doc.data.date}</>} · {(doc.data.layers ?? []).join(', ')}<br /><small>Where: {doc.data.where}</small></p>
+  )}
+
+  <Content />
+
+  {view === 'decision' && (
+    <dl class="ds-meta">
+      {doc.data.sources?.length > 0 && <><dt>Sources</dt><dd>{doc.data.sources.map((x, i) => <>{i > 0 && ', '}<a href={href(`sources/${x}.md`)}>{sources.find((s) => s.name === x)?.data.title ?? x}</a></>)}</dd></>}
+      {doc.data.affects?.length > 0 && <><dt>Affects</dt><dd>{doc.data.affects.map((a, i) => <>{i > 0 && ', '}<code>{a}</code></>)}</dd></>}
+      {doc.data.supersedes?.length > 0 && <><dt>Supersedes</dt><dd>{doc.data.supersedes.map((x, i) => <>{i > 0 && ', '}<a href={href(`decisions/${x}.md`)}>{x}</a></>)}</dd></>}
+    </dl>
+  )}
+  {governing.length > 0 && (
+    <>
+      <h2>Decisions behind this layer</h2>
+      <ul>{governing.map((d) => <li><a href={href(d.path)}>{d.data.title}</a> <Badge text={d.data.status} variant={STATUS_VARIANT[d.data.status]} size="small" /></li>)}</ul>
+    </>
+  )}
+  {backlinks.length > 0 && (
+    <>
+      <h2>Linked from</h2>
+      <ul>{backlinks.map((d) => <li><a href={href(d.path)}>{d.data.title}</a></li>)}</ul>
+    </>
+  )}
+  <p class="ds-source">Source: <code>{path}</code></p>
+</StarlightPage>

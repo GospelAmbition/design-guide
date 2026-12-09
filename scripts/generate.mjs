@@ -4,13 +4,13 @@
 //                            patterns, utilities and surfaces, as cascade layers
 //  - brands/<id>/brief.md    the whole brand resolved into one file (overrides applied)
 //  - brands/<id>/kit.json    what scripts/new-page.mjs copies into a new page: fonts and the assets brand.css uses
-//  - llms.txt                only the block between the GENERATED markers
+//  - llms.txt, decisions/README.md, sources/README.md   only the block between the GENERATED markers
 // These are committed so agents reading the repo see them. `npm run check` fails if they are stale.
 import StyleDictionary from 'style-dictionary';
 import { writeFileSync, existsSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, read, loadAll, flattenTokens, resolvedTokens, KINDS, isUrl, iconSets } from './lib/brands.mjs';
+import { ROOT, read, loadAll, flattenTokens, resolvedTokens, KINDS, isUrl, iconSets, loadGuidelines, loadDecisions, loadSources, repoLinks } from './lib/brands.mjs';
 import { brandCss, utilityRules, surfaces } from './lib/brand-css.mjs';
 import { coloursIn, parseColour, contrast, over, parseCss } from './lib/css.mjs';
 
@@ -110,11 +110,44 @@ function textStylesSection(brand) {
   return rules.map((r) => `- \`${r.selector}\`: \`${r.decls.map((d) => `${d.prop}: ${d.value}`).join('; ')}\``).join('\n');
 }
 
+// What each status tells a reader, for the brief and llms.txt.
+const STATUS_NOTE = {
+  draft: 'Taken from a live site or design, or inferred by AI, and not yet checked. Treat it as a starting point and flag what you rely on.',
+  verified: 'Values checked against the real design; the guidance (voice, principles, do and don\'t) is not yet approved by the layer leads.',
+  approved: 'Signed off by the layer leads. Follow it exactly.',
+};
+
+// Relative markdown links in a file moved from `from` to `to` (both repo paths), so they still resolve.
+function rebaseLinks(md, from, to) {
+  const toDir = to.split('/').slice(0, -1);
+  return md.replace(/\]\((?!https?:|mailto:|#)([^)\s#]+)((?:#[^)\s]*)?)\)/g, (m, link, hash) => {
+    const [target] = repoLinks(from, `](${link})`);
+    const parts = target.split('/');
+    let i = 0;
+    while (i < toDir.length && toDir[i] === parts[i]) i++;
+    return `](${[...toDir.slice(i).map(() => '..'), ...parts.slice(i)].join('/')}${link.endsWith('/') ? '/' : ''}${hash})`;
+  });
+}
+
+// Decisions that govern a file: their `affects` names the file or the folder it sits in directly.
+export const decisionsFor = (decisions, path) =>
+  decisions.filter((d) => (d.data.affects ?? []).some((a) => path === a || (a.endsWith('/') && path.slice(0, path.lastIndexOf('/') + 1) === a)));
+
+const sharedGuidelines = (guidelines, decisions, to) => guidelines.filter((g) => g.data.brief !== false).map((g) => {
+  const ds = decisionsFor(decisions, g.path).filter((d) => d.data.status === 'accepted');
+  return [
+    `### ${g.data.title} (${g.data.status})`,
+    `${g.data.summary ?? ''} Source: \`${g.path}\`.${ds.length ? ` Decisions behind it: ${ds.map((d) => `[${d.data.title}](${rebaseLinks(`](${d.name}.md)`, d.path, to).slice(2, -1)})`).join('; ')}.` : ''}`,
+    shiftHeadings(rebaseLinks(g.body, g.path, to), 2),
+  ].join('\n\n');
+}).join('\n\n');
+
 // Components and patterns are shown without their CSS: it is all in brand.css, and agents copy what they see.
 const withoutCss = (body) => body.replace(/^(`{3,})css[^\n]*\n[\s\S]*?\n\1[ \t]*$/gm, '').replace(/\n{3,}/g, '\n\n');
 
-function brief(brand, css) {
+function brief(brand, css, { guidelines = [], decisions = [] } = {}) {
   const m = brand.meta;
+  const to = `${brand.dir}/brief.md`;
   const origin = (d) => ({
     shared: `Shared (\`${d.path}\`).`,
     override: `Brand override (\`${d.path}\`), replaces \`${d.replaces}\`.`,
@@ -139,6 +172,8 @@ function brief(brand, css) {
 # ${m.name}: resolved brand brief
 
 ${m.summary ?? ''}
+
+> **Status: ${m.status}.** ${STATUS_NOTE[m.status] ?? ''}${m.status === 'approved' && m.approved_by ? ` Approved by the ${m.approved_by} on ${m.approved_on}.` : ''}
 
 > **Building a page?** Read [\`build-a-page.md\`](../../build-a-page.md) first and follow its steps. This brief is the reference it points you to.
 
@@ -185,7 +220,13 @@ ${surfacesSection(brand)}
 
 ${iconList(m)}
 
-## Guidelines
+## Shared guidelines (every brand)
+
+The layers every brand shares: principles, voice, the visual rules common to all brands, and the code contract. Each says how far it can be trusted (draft, verified or approved). Where a shared layer and this brand's guidelines disagree, say so instead of choosing. Why the guide is the way it is: [the decision log](../../decisions/README.md).
+
+${sharedGuidelines(guidelines, decisions, to) || 'None yet.'}
+
+## ${m.name} guidelines
 
 ${shiftHeadings(brand.guidelines.body, 1)}
 
@@ -217,12 +258,29 @@ ${read(brand.base).trim()}
 const BEGIN = '<!-- BEGIN GENERATED: npm run generate -->';
 const END = '<!-- END GENERATED -->';
 
-function llmsIndex(current, { system, brands }) {
-  const block = [
-    BEGIN,
+function replaceBlock(current, lines, file) {
+  const start = current.indexOf(BEGIN);
+  const end = current.indexOf(END);
+  if (start < 0 || end < 0) throw new Error(`${file} is missing the ${BEGIN} / ${END} markers`);
+  return current.slice(0, start) + [BEGIN, ...lines, END].join('\n') + current.slice(end + END.length);
+}
+
+const count = (items, status) => items.filter((d) => d.data.status === status).length;
+
+function llmsIndex(current, { system, brands, guidelines, decisions }) {
+  return replaceBlock(current, [
     '## Brands',
     '',
-    ...brands.map((b) => `- **${b.meta.name}** — ${b.meta.summary ?? ''}\n  Start with \`brands/${b.id}/brief.md\`. Stylesheet for pages: \`brands/${b.id}/brand.css\`. Source folder: \`brands/${b.id}/\`.`),
+    ...brands.map((b) => `- **${b.meta.name}** (${b.meta.status}) — ${b.meta.summary ?? ''}\n  Start with \`brands/${b.id}/brief.md\`. Stylesheet for pages: \`brands/${b.id}/brand.css\`. Source folder: \`brands/${b.id}/\`.`),
+    '',
+    '## Shared guidelines',
+    '',
+    ...guidelines.map((g) => `- \`${g.path}\` (${g.data.status}) — ${g.data.summary ?? g.data.title}`),
+    '',
+    '## Decisions and sources',
+    '',
+    `- \`decisions/README.md\` — the decision log: ${count(decisions, 'accepted')} accepted, ${count(decisions, 'proposed')} proposed${count(decisions, 'superseded') ? `, ${count(decisions, 'superseded')} superseded` : ''}.`,
+    '- `sources/README.md` — the documents, meetings, designs and sites the guide was built from, with what each fed.',
     '',
     ...KINDS.filter((k) => system[k].length).flatMap((k) => [
       `## Shared ${k}`,
@@ -230,12 +288,39 @@ function llmsIndex(current, { system, brands }) {
       ...system[k].map((d) => `- \`${d.path}\` — ${d.data.summary ?? d.data.title ?? d.name}`),
       '',
     ]).slice(0, -1),
-    END,
-  ].join('\n');
-  const start = current.indexOf(BEGIN);
-  const end = current.indexOf(END);
-  if (start < 0 || end < 0) throw new Error(`llms.txt is missing the ${BEGIN} / ${END} markers`);
-  return current.slice(0, start) + block + current.slice(end + END.length);
+  ], 'llms.txt');
+}
+
+const layers = (d) => (d.data.layers ?? []).join(', ');
+
+function decisionsIndex(current, decisions) {
+  const who = (d) => (d.data.status === 'proposed' ? d.data.decider ?? '' : [d.data.decided_by, d.data.decided_on].filter(Boolean).join(', '));
+  const row = (d) => `| ${d.date} | [${d.data.title}](${d.name}.md) | ${layers(d)} | ${who(d)} |`;
+  const group = (status, label, whoLabel = 'Decided by') => {
+    const ds = decisions.filter((d) => d.data.status === status).reverse();
+    if (!ds.length) return [];
+    return [`## ${label} (${ds.length})`, '', `| Date | Decision | Layers | ${whoLabel} |`, '| --- | --- | --- | --- |', ...ds.map(row), ''];
+  };
+  return replaceBlock(current, [
+    ...group('proposed', 'Waiting for a decision', 'Who decides'),
+    ...group('accepted', 'Accepted'),
+    ...group('superseded', 'Superseded'),
+    ...group('rejected', 'Rejected'),
+  ], 'decisions/README.md');
+}
+
+// Every file in the guide that links to a source, or a decision that lists it in `sources`: its backlinks.
+function sourcesIndex(current, { sources, decisions, guidelines, brands }) {
+  const docs = [...guidelines, ...decisions, ...sources, ...brands.map((b) => ({ path: `${b.dir}/guidelines.md`, data: { title: `${b.meta.name} guidelines` }, body: b.guidelines.body }))];
+  const citedBy = (s) => {
+    const by = docs.filter((d) => d.path !== s.path && (repoLinks(d.path, d.body).includes(s.path) || (d.data.sources ?? []).includes(s.name)));
+    return by.map((d) => `[${d.data.title ?? d.name}](${rebaseLinks(`](${d.path.split('/').pop()})`, d.path, 'sources/README.md').slice(2, -1)})`).join(', ') || '—';
+  };
+  return replaceBlock(current, [
+    '| Source | Kind | Ingested | Cited by |',
+    '| --- | --- | --- | --- |',
+    ...sources.map((s) => `| [${s.data.title}](${s.name}.md) | ${s.data.kind ?? ''} | ${s.data.ingested ?? ''} | ${citedBy(s)} |`),
+  ], 'sources/README.md');
 }
 
 // Files a page needs next to brand.css: self-hosted font stylesheets with the files they load, and
@@ -255,16 +340,19 @@ function kit(brand, css) {
 }
 
 // Returns { relativePath: content } for every generated file.
-export async function buildOutputs(all = loadAll()) {
+export async function buildOutputs(given = loadAll()) {
+  const all = { guidelines: loadGuidelines(), decisions: loadDecisions(), sources: loadSources(), ...given };
   const out = {};
   for (const b of all.brands) {
     const css = await tokensCss(b);
     out[`${b.dir}/tokens.css`] = css;
     out[`${b.dir}/brand.css`] = brandCss(b, css);
     out[`${b.dir}/kit.json`] = kit(b, out[`${b.dir}/brand.css`]);
-    out[`${b.dir}/brief.md`] = brief(b, css);
+    out[`${b.dir}/brief.md`] = brief(b, css, all);
   }
   out['llms.txt'] = llmsIndex(read('llms.txt'), all);
+  out['decisions/README.md'] = decisionsIndex(read('decisions/README.md'), all.decisions);
+  out['sources/README.md'] = sourcesIndex(read('sources/README.md'), all);
   return out;
 }
 

@@ -30,7 +30,8 @@ If you cannot run commands at all, read the files from the repo (start with `bra
 
 1. Find the brand in `llms.txt`. If the person didn't say which brand, ask.
 2. Read `brands/<id>/brief.md` from top to bottom. It is the whole brand: voice, rules, tokens, utilities, surfaces, layout primitives, components and patterns, with working HTML for each.
-3. Pay most attention to: **How to style anything**, **Utilities**, **Surfaces**, the **Guidelines** (voice, do and don't), and the list of **Patterns**. Patterns are whole page sections; most pages are mostly patterns.
+3. Note the brand's **status** at the top of the brief. If it is `draft`, the values haven't been checked against the real designs: say so in GAPS.md. The **Shared guidelines** come before the brand's own. Where they are drafts with nothing approved yet (no shared principles, say), don't invent any.
+4. Pay most attention to: **How to style anything**, **Utilities**, **Surfaces**, the **Guidelines** (voice, do and don't), and the list of **Patterns**. Patterns are whole page sections; most pages are mostly patterns.
 
 ## 3. Find out what the page is for
 

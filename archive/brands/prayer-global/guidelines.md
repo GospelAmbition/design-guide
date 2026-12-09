@@ -1,6 +1,7 @@
 ---
 name: Prayer.Global
 summary: "Bold, hopeful and mission-driven. Navy and orange, all-caps Bebas Kai headings, for mobilising people to pray for every place on earth."
+status: draft
 fonts:
   - assets/fonts/fonts.css
   - assets/fonts/prayer-global-icons.css
