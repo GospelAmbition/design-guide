@@ -3,10 +3,11 @@
 The decisions that shape the design guide, one file each, so anyone (or any AI) can see what was decided, why, and what it changed. Log decisions, not details: "brands share principles" belongs here, "the button is 2px taller" doesn't.
 
 <!-- BEGIN GENERATED: npm run generate -->
-## Waiting for a decision (3)
+## Waiting for a decision (4)
 
 | Date | Decision | Layers | Who decides |
 | --- | --- | --- | --- |
+| 2026-12-11 | [Content templates live in the repo; real records stay in GoApps](2026-12-11-content-models-in-the-repo.md) | voice, workflow | Voice lead |
 | 2026-12-09 | [Leads approve in GoApps; the repo records it](2026-12-09-leads-approve-in-goapps.md) | workflow, visual, voice | Workflow lead, with the layer leads |
 | 2026-12-09 | [Organise the guide as a maintained wiki with sources, statuses and lint](2026-12-09-guide-as-maintained-wiki.md) | workflow | Workflow lead, with the layer leads |
 | 2026-10-23 | [Gospel Ambition: no red text on charcoal](2026-10-23-no-red-on-charcoal.md) | visual | Visual lead |

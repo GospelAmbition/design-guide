@@ -32,6 +32,7 @@ Link between pages with ordinary relative markdown links (`../decisions/2026-12-
 
 - `system/composition/<name>.md` — shared layout primitives every brand gets (Every Layout / CUBE CSS: flow, cluster, repel, switcher, sidebar, grid, frame, cover, reel, imposter, center, box, container, with-icon). Same format as components. Each primitive is tuned with its own settings: custom properties read with a fallback (`--flow-space`, `--gutter`, `--threshold`, …), set inline on the element (to tokens only) or in a block's CSS; when unset they fall back to the brand's tokens.
 - `system/components/<name>.md` — shared components every brand gets. Each file has guidance, then one `css` block and one or more `html` example blocks. The site renders live previews from exactly these blocks.
+- `system/content/<name>.md` — content models for the voice layer: blank templates for structured content (story record, pitch block, pitch library). Real records never go here; they stay in GoApps.
 - `system/patterns/<name>.md` — shared page patterns (hero, sign-up form, …), same format as components. Empty for now.
 - `system/base.css` — base element styles (body, headings, links). Tokens only.
 - `system/reset.css` — a small structural reset, first in every brand.css.
@@ -90,7 +91,7 @@ Link between pages with ordinary relative markdown links (`../decisions/2026-12-
 
 ## Decisions and sources
 
-- `decisions/README.md` — the decision log: 12 accepted, 3 proposed.
+- `decisions/README.md` — the decision log: 12 accepted, 4 proposed.
 - `sources/README.md` — the documents, meetings, designs and sites the guide was built from, with what each fed.
 
 ## Shared composition
