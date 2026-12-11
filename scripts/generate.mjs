@@ -133,7 +133,7 @@ function rebaseLinks(md, from, to) {
 export const decisionsFor = (decisions, path) =>
   decisions.filter((d) => (d.data.affects ?? []).some((a) => path === a || (a.endsWith('/') && path.slice(0, path.lastIndexOf('/') + 1) === a)));
 
-const sharedGuidelines = (guidelines, decisions, to) => guidelines.filter((g) => g.data.brief !== false).map((g) => {
+const sharedGuidelines = (guidelines, decisions, to) => guidelines.filter((g) => !g.chapterOf && g.data.brief !== false).map((g) => {
   const ds = decisionsFor(decisions, g.path).filter((d) => d.data.status === 'accepted');
   return [
     `### ${g.data.title} (${g.data.status})`,
@@ -275,7 +275,7 @@ function llmsIndex(current, { system, brands, guidelines, decisions }) {
     '',
     '## Shared guidelines',
     '',
-    ...guidelines.map((g) => `- \`${g.path}\` (${g.data.status}) — ${g.data.summary ?? g.data.title}`),
+    ...guidelines.map((g) => `${g.chapterOf ? '  ' : ''}- \`${g.path}\` (${g.data.status}) — ${g.data.summary ?? g.data.title}`),
     '',
     '## Decisions and sources',
     '',

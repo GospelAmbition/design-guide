@@ -10,7 +10,7 @@ const GUIDE = /^(system\/guidelines|decisions|sources)\//;
 
 export function sitePath(target) {
   let m;
-  if ((m = target.match(/^system\/guidelines\/([\w-]+)\.md$/))) return `/handbook/${m[1]}/`;
+  if ((m = target.match(/^system\/guidelines\/([\w-]+(?:\/[\w-]+)?)\.md$/))) return `/handbook/${m[1]}/`;
   if ((m = target.match(/^(decisions|sources)\/README\.md$/))) return `/handbook/${m[1]}/`;
   if ((m = target.match(/^(decisions|sources)\/([\w-]+)\.md$/))) return `/handbook/${m[1]}/${m[2]}/`;
   if ((m = target.match(/^brands\/([\w-]+)\/guidelines\.md$/))) return `/guide/${m[1]}/`;

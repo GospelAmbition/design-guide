@@ -2,7 +2,7 @@
 // Runs as the pre-commit hook and in CI. Exit code 1 on any error.
 import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
-import { ROOT, KINDS, REQUIRED_SPACE, read, exists, fences, flattenTokens, loadSystem, loadBrand, resolveBrand, brandIds, isUrl, fontHref, LAYERS, GUIDE_STATUS, DECISION_STATUS, loadGuidelines, loadDecisions, loadSources, repoLinks } from './lib/brands.mjs';
+import { ROOT, KINDS, REQUIRED_SPACE, read, exists, fences, flattenTokens, loadSystem, loadBrand, resolveBrand, brandIds, isUrl, fontHref, LAYERS, GUIDE_STATUS, DECISION_STATUS, loadGuidelines, loadDecisions, loadSources, repoLinks, list, isDir } from './lib/brands.mjs';
 import { buildOutputs, surfaceContrast } from './generate.mjs';
 import { surfaces, utilityRules } from './lib/brand-css.mjs';
 import { newReport, cssModel, checkHtml as checkPageHtml, withFontClasses } from './lib/page-rules.mjs';
@@ -72,9 +72,19 @@ for (const g of guidelines) {
   for (const key of ['title', 'summary', 'lead']) if (!g.data[key]) err(g.path, `frontmatter needs "${key}".`);
   oneOf(g.path, 'layer', g.data.layer, LAYERS);
   oneOf(g.path, 'status', g.data.status, GUIDE_STATUS);
-  if (seenLayers.has(g.data.layer)) err(g.path, `a second file for the "${g.data.layer}" layer. One file per layer.`);
+  if (g.chapterOf) continue;
+  if (seenLayers.has(g.data.layer)) err(g.path, `a second file for the "${g.data.layer}" layer. One file per layer; longer guidance goes in chapters in system/guidelines/${g.data.layer}/.`);
   seenLayers.add(g.data.layer);
 }
+// Chapters: system/guidelines/<layer>/<nn-slug>.md, under a layer that has its own file and the same lead.
+for (const g of guidelines.filter((x) => x.chapterOf)) {
+  const layer = guidelines.find((x) => !x.chapterOf && x.data.layer === g.chapterOf);
+  if (g.data.layer !== g.chapterOf) err(g.path, `is a chapter of the "${g.chapterOf}" layer, so its "layer" must be "${g.chapterOf}".`);
+  if (!layer) err(g.path, `is a chapter, but there is no system/guidelines/${g.chapterOf}.md for its layer.`);
+  else if (g.data.lead !== layer.data.lead) err(g.path, `"lead" is "${g.data.lead}", but the ${g.chapterOf} layer's lead is "${layer.data.lead}".`);
+  if (!/^\d{2}-[a-z0-9-]+$/.test(g.name.split('/')[1])) err(g.path, 'name a chapter file NN-short-slug.md, keeping the chapter number.');
+}
+for (const f of list('system/guidelines')) if (isDir(`system/guidelines/${f}`) && !LAYERS.includes(f)) err(`system/guidelines/${f}/`, `chapter folders are named after a layer (${LAYERS.join(', ')}).`);
 
 const decisions = loadDecisions();
 const sources = loadSources();

@@ -19,6 +19,7 @@ Find the file and the outcome:
 | --- | --- | --- |
 | Decision | `decisions/YYYY-MM-DD-slug.md` | `accepted`, `rejected`, or `superseded` (only via a new decision, see step 5) |
 | Shared layer | `system/guidelines/<layer>.md` | `approved` |
+| Chapter of a layer | `system/guidelines/<layer>/NN-slug.md` | `approved` (signed off on its own, by the layer's lead) |
 | Brand | `brands/<id>/guidelines.md` | `approved` |
 
 If the request is vague ("CE approved the red thing"), find the candidate with `grep` and confirm it with the person before editing.
