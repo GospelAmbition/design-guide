@@ -6,11 +6,13 @@ import { relative } from 'node:path';
 import { ROOT, repoLinks, exists } from '../../scripts/lib/brands.mjs';
 
 const REPO = 'https://github.com/GospelAmbition/design-guide';
-const GUIDE = /^(system\/guidelines|decisions|sources)\//;
+const GUIDE = /^(system\/guidelines|system\/content|decisions|sources)\//;
 
 export function sitePath(target) {
   let m;
   if ((m = target.match(/^system\/guidelines\/([\w-]+)\.md$/))) return `/handbook/${m[1]}/`;
+  if (target === 'system/content/README.md') return '/handbook/content/';
+  if ((m = target.match(/^system\/content\/([\w-]+)\.md$/))) return `/handbook/content/${m[1]}/`;
   if ((m = target.match(/^(decisions|sources)\/README\.md$/))) return `/handbook/${m[1]}/`;
   if ((m = target.match(/^(decisions|sources)\/([\w-]+)\.md$/))) return `/handbook/${m[1]}/${m[2]}/`;
   if ((m = target.match(/^brands\/([\w-]+)\/guidelines\.md$/))) return `/guide/${m[1]}/`;

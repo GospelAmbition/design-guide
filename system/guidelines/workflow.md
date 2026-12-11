@@ -16,6 +16,10 @@ brief: false
 | Building a page | `build-a-page.md`, checked with `scripts/check-page.mjs` |
 | Reviewing a build | The brand's brief, and its **Do** and **Don't** lists; `scripts/check-page.mjs` if it was built from `brand.css` |
 
+## Skills and AI instructions
+
+The guide is the source. A skill, a Claude Project, a custom GPT or an instruction section in the Context app loads the guide's files (or a brand's **Brief for AI**) and adds only the steps that tool needs. It never keeps its own copy of a rule or a template, because copies drift. If a tool needs a rule the guide doesn't have, add it to the guide first, then point to it ([decision](../../decisions/2026-12-11-content-models-in-the-repo.md)).
+
 ## Trust levels
 
 Every piece of guidance has a `status`:

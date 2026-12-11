@@ -116,6 +116,10 @@ No shared voice has been approved. The draft is [the voice document](../../sourc
 
 - **Agents:** write in the brand's draft voice, and list any copy you wrote in `GAPS.md` as draft copy to confirm. Never invent facts, numbers, names, quotes or testimonials.
 
+#### Content models
+
+Templates for structured content (the [story record](../../system/content/story-record.md), the [pitch block](../../system/content/pitch-block.md) and the [pitch library](../../system/content/pitch-library.md)) are in [`system/content/`](../../system/content/README.md). Only blank templates go there; real records stay in GoApps.
+
 #### What this layer will hold
 
 - Voice: the shared character every brand speaks with. Tone: how it shifts by channel (web, email, social, print, in-app) and by moment (inviting, thanking, explaining, apologising).

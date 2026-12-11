@@ -51,6 +51,8 @@ export const loadGuidelines = () =>
 export const loadDecisions = () => entries('decisions').map((d) => ({ ...d, date: d.name.slice(0, 10) }));
 // sources/<slug>.md: one note per raw source (a doc, meeting, design file or site). The source itself is never edited.
 export const loadSources = () => entries('sources');
+// system/content/<name>.md: the voice layer's content models (blank templates). README.md is the folder's index.
+export const loadContentModels = () => entries('system/content');
 // Repo paths a markdown body links to, resolved from the file's own folder. External links and anchors are skipped.
 export function repoLinks(path, body) {
   const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
