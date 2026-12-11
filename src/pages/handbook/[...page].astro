@@ -5,10 +5,12 @@
 // /handbook/decisions/<name>/   one decision
 // /handbook/sources/            sources/README.md
 // /handbook/sources/<name>/     one source note
+// /handbook/content/            system/content/README.md (the content models)
+// /handbook/content/<name>/     one content model
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Aside, Badge } from '@astrojs/starlight/components';
 import { getCollection, render } from 'astro:content';
-import { loadGuidelines, loadDecisions, loadSources, repoLinks, read } from '../../../scripts/lib/brands.mjs';
+import { loadGuidelines, loadDecisions, loadSources, loadContentModels, loadDocs, repoLinks, read } from '../../../scripts/lib/brands.mjs';
 import { decisionsFor } from '../../../scripts/generate.mjs';
 import { sitePath } from '../../plugins/remark-repo-links.mjs';
 
@@ -19,6 +21,8 @@ export function getStaticPaths() {
     ...loadDecisions().map((d) => ({ params: { page: `decisions/${d.name}` }, props: { view: 'decision', path: d.path } })),
     { params: { page: 'sources' }, props: { view: 'index', path: 'sources/README.md' } },
     ...loadSources().map((x) => ({ params: { page: `sources/${x.name}` }, props: { view: 'source', path: x.path } })),
+    { params: { page: 'content' }, props: { view: 'guideline', path: 'system/content/README.md' } },
+    ...loadContentModels().map((m) => ({ params: { page: `content/${m.name}` }, props: { view: 'guideline', path: m.path } })),
   ];
 }
 
@@ -29,7 +33,8 @@ const href = (repoPath) => { const p = sitePath(repoPath); return p.startsWith('
 const guidelines = loadGuidelines();
 const decisions = loadDecisions();
 const sources = loadSources();
-const doc = [...guidelines, ...decisions, ...sources].find((d) => d.path === path);
+const contentModels = [...loadContentModels(), ...loadDocs('system/content').filter((d) => d.name === 'README')];
+const doc = [...guidelines, ...decisions, ...sources, ...contentModels].find((d) => d.path === path);
 
 const entries = [...(await getCollection('systemFiles')), ...(await getCollection('decisionFiles')), ...(await getCollection('sourceFiles'))];
 const entry = entries.find((e) => e.filePath?.replaceAll('\\', '/').endsWith(path));
@@ -40,7 +45,7 @@ const title = view === 'index' ? read(path).match(/^# (.+)$/m)?.[1] ?? path : do
 const description = doc?.data.summary;
 
 // Everything in the guide that points at this file: decisions that list it, and pages that link to it.
-const pages = [...guidelines, ...decisions, ...sources];
+const pages = [...guidelines, ...decisions, ...sources, ...contentModels];
 const backlinks = doc ? pages.filter((d) => d.path !== path && (repoLinks(d.path, d.body).includes(path) || (d.data.sources ?? []).includes(doc.name) || (d.data.supersedes ?? []).includes(doc.name))) : [];
 const supersededBy = view === 'decision' ? decisions.filter((d) => (d.data.supersedes ?? []).includes(doc.name)) : [];
 const governing = view === 'guideline' ? decisionsFor(decisions, path) : [];

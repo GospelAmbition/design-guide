@@ -27,6 +27,7 @@ const sidebar = [
     label: 'The guide',
     items: [
       ...guidelines.map((g) => ({ label: g.data.title, link: `/handbook/${g.name}/`, ...statusBadge(g.data.status) })),
+      { label: 'Content models', link: '/handbook/content/' },
       { label: 'Decision log', link: '/handbook/decisions/' },
       { label: 'Sources', link: '/handbook/sources/' },
     ],

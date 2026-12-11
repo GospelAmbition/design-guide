@@ -2,7 +2,7 @@
 // Runs as the pre-commit hook and in CI. Exit code 1 on any error.
 import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
-import { ROOT, KINDS, REQUIRED_SPACE, read, exists, fences, flattenTokens, loadSystem, loadBrand, resolveBrand, brandIds, isUrl, fontHref, LAYERS, GUIDE_STATUS, DECISION_STATUS, loadGuidelines, loadDecisions, loadSources, repoLinks } from './lib/brands.mjs';
+import { ROOT, KINDS, REQUIRED_SPACE, read, exists, fences, flattenTokens, loadSystem, loadBrand, resolveBrand, brandIds, isUrl, fontHref, LAYERS, GUIDE_STATUS, DECISION_STATUS, loadGuidelines, loadDecisions, loadSources, loadContentModels, repoLinks } from './lib/brands.mjs';
 import { buildOutputs, surfaceContrast } from './generate.mjs';
 import { surfaces, utilityRules } from './lib/brand-css.mjs';
 import { newReport, cssModel, checkHtml as checkPageHtml, withFontClasses } from './lib/page-rules.mjs';
@@ -137,7 +137,13 @@ for (const d of decisions) {
 
 // Links between guide pages must resolve (brand guidelines link to site pages, so they are not checked here).
 const linked = new Set();
-for (const doc of [...guidelines, ...decisions, ...sources, ...['decisions/README.md', 'sources/README.md'].filter(exists).map((p) => ({ path: p, body: read(p) }))]) {
+const contentModels = loadContentModels();
+for (const m of contentModels) {
+  for (const key of ['title', 'summary', 'lead']) if (!m.data[key]) err(m.path, `frontmatter needs "${key}".`);
+  oneOf(m.path, 'layer', m.data.layer, LAYERS);
+  oneOf(m.path, 'status', m.data.status, GUIDE_STATUS);
+}
+for (const doc of [...guidelines, ...decisions, ...sources, ...contentModels, ...['decisions/README.md', 'sources/README.md', 'system/content/README.md'].filter(exists).map((p) => ({ path: p, body: read(p) }))]) {
   for (const target of repoLinks(doc.path, doc.body)) {
     linked.add(target);
     if (!exists(target)) err(doc.path, `links to ${target}, which does not exist.`);
