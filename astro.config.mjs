@@ -26,7 +26,13 @@ const sidebar = [
   {
     label: 'The guide',
     items: [
-      ...guidelines.map((g) => ({ label: g.data.title, link: `/handbook/${g.name}/`, ...statusBadge(g.data.status) })),
+      // A layer with chapters (system/guidelines/<layer>/) becomes a group: its own page, then each chapter.
+      ...guidelines.filter((g) => !g.chapterOf).map((g) => {
+        const page = { label: g.data.title, link: `/handbook/${g.name}/`, ...statusBadge(g.data.status) };
+        const chapters = guidelines.filter((c) => c.chapterOf === g.data.layer);
+        if (!chapters.length) return page;
+        return { label: g.data.title, collapsed: true, items: [{ ...page, label: 'Overview' }, ...chapters.map((c) => ({ label: c.data.title, link: `/handbook/${c.name}/`, ...statusBadge(c.data.status) }))] };
+      }),
       { label: 'Decision log', link: '/handbook/decisions/' },
       { label: 'Sources', link: '/handbook/sources/' },
     ],

@@ -17,7 +17,7 @@
 The guide is a wiki that AI helps maintain and people approve. It holds three kinds of content:
 
 - `sources/<slug>.md` — one note per raw source (a document, meeting, design file or site): where it lives and what the guide took from it. The source itself is never edited. This repo is public, so notes link to internal material through GoApps and never paste it.
-- **Guidance**: `system/guidelines/<layer>.md` for each shared layer (principles, voice, visual, code, workflow; frontmatter `title`, `layer`, `status`, `lead`, `summary`, and `brief: false` to keep it out of the briefs), and `brands/<id>/` for each brand. Every piece has a `status`, and a layer's lead approves changes to it.
+- **Guidance**: `system/guidelines/<layer>.md` for each shared layer (principles, voice, visual, code, workflow; frontmatter `title`, `layer`, `status`, `lead`, `summary`, and `brief: false` to keep it out of the briefs), and `brands/<id>/` for each brand. A layer too long for one page keeps its overview in `<layer>.md` and its chapters in `system/guidelines/<layer>/NN-slug.md`, one file each, with the same frontmatter and the layer's lead; chapters never go into the briefs, so read the ones you need. Every piece has a `status`, and a layer's lead approves changes to it.
 - `decisions/YYYY-MM-DD-slug.md` — the decision log: frontmatter `title`, `status` (proposed, accepted, superseded, rejected), `layers`, `decider` (for a proposed decision), `decided_by`, `decided_on` and `record` (once decided), `sources`, `affects`, `supersedes`, then **Context**, **Decision** and **Consequences**. Log decisions, not details.
 
 Link between pages with ordinary relative markdown links (`../decisions/2026-12-02-x.md`). The site turns them into its own pages, and the generator lists each source's backlinks in `sources/README.md`.
@@ -90,7 +90,7 @@ Link between pages with ordinary relative markdown links (`../decisions/2026-12-
 
 ## Decisions and sources
 
-- `decisions/README.md` — the decision log: 12 accepted, 3 proposed.
+- `decisions/README.md` — the decision log: 12 accepted, 4 proposed.
 - `sources/README.md` — the documents, meetings, designs and sites the guide was built from, with what each fed.
 
 ## Shared composition

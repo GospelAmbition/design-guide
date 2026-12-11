@@ -19,7 +19,7 @@ The source itself is never edited here. This repository is public, so a note lin
 | [prayer.global (live site)](prayer-global-site.md) | site | partly | [Keep unchecked brands, marked as drafts](../decisions/2026-12-09-keep-unchecked-brands-as-drafts.md) |
 | [Design guide principles document](principles-doc.md) | doc | no | [Principles](../system/guidelines/principles.md) |
 | [Visual and brand style pages](visual-brand-pages.md) | doc | no | [Visual and brand style](../system/guidelines/visual.md) |
-| [Voice and communication draft](voice-doc.md) | doc | no | [Voice and communication](../system/guidelines/voice.md) |
+| [Voice and communication draft](voice-doc.md) | doc | no | [Voice and communication](../system/guidelines/voice.md), [A layer too long for one page is split into chapters](../decisions/2026-12-11-long-layers-as-chapters.md) |
 <!-- END GENERATED -->
 
 ## Adding a source (ingest)

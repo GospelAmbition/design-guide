@@ -14,7 +14,7 @@ export const REQUIRED_SPACE = ['xs', 's', 'm', 'l', 'xl'];
 
 export const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 export const exists = (p) => existsSync(join(ROOT, p));
-const isDir = (p) => exists(p) && statSync(join(ROOT, p)).isDirectory();
+export const isDir = (p) => exists(p) && statSync(join(ROOT, p)).isDirectory();
 export const list = (dir, ext = '') =>
   isDir(dir) ? readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(ext) && !f.startsWith('.')).sort() : [];
 
@@ -44,9 +44,14 @@ export const DECISION_STATUS = ['proposed', 'accepted', 'superseded', 'rejected'
 const NOT_ENTRIES = new Set(['index', 'README']);
 const entries = (dir) => loadDocs(dir).filter((d) => !NOT_ENTRIES.has(d.name));
 
-// Shared guidance every brand gets, one file per layer, in layer order.
-export const loadGuidelines = () =>
-  loadDocs('system/guidelines').sort((a, b) => LAYERS.indexOf(a.data.layer) - LAYERS.indexOf(b.data.layer));
+// Shared guidance every brand gets: one file per layer, in layer order. A layer can also have chapters,
+// one file each in system/guidelines/<layer>/, for guidance too long for one page (the voice guide).
+// A chapter is listed after its layer file, named "<layer>/<file>", and never goes into the briefs.
+export const loadGuidelines = () => {
+  const chapters = LAYERS.flatMap((l) => loadDocs(`system/guidelines/${l}`).map((c) => ({ ...c, name: `${l}/${c.name}`, chapterOf: l })));
+  const rank = (g) => LAYERS.indexOf(g.chapterOf ?? g.data.layer) * 2 + (g.chapterOf ? 1 : 0);
+  return [...loadDocs('system/guidelines'), ...chapters].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+};
 // decisions/YYYY-MM-DD-slug.md; the date comes from the file name, oldest first.
 export const loadDecisions = () => entries('decisions').map((d) => ({ ...d, date: d.name.slice(0, 10) }));
 // sources/<slug>.md: one note per raw source (a doc, meeting, design file or site). The source itself is never edited.
